@@ -41,11 +41,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/360dialog/chat-adapter.git"
+    "url": "git+https://github.com/360Dialog-berlin/chat-adapter.git"
   },
-  "homepage": "https://github.com/360dialog/chat-adapter#readme",
+  "homepage": "https://github.com/360Dialog-berlin/chat-adapter#readme",
   "bugs": {
-    "url": "https://github.com/360dialog/chat-adapter/issues"
+    "url": "https://github.com/360Dialog-berlin/chat-adapter/issues"
   },
   "publishConfig": {
     "access": "public",
