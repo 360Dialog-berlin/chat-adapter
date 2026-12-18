@@ -1,5 +1,8 @@
 # @360dialog/chat-adapter
 
+[![npm version](https://img.shields.io/npm/v/@360dialog/chat-adapter)](https://www.npmjs.com/package/@360dialog/chat-adapter)
+[![npm downloads](https://img.shields.io/npm/dm/@360dialog/chat-adapter)](https://www.npmjs.com/package/@360dialog/chat-adapter)
+
 WhatsApp adapter for [Chat SDK](https://chat-sdk.dev) that uses the [360Dialog Messaging API](https://docs.360dialog.com/docs/messaging-api).
 
 It extends Vercel's [`@chat-adapter/whatsapp`](https://www.npmjs.com/package/@chat-adapter/whatsapp), so message parsing, cards, media and templates work the same way. The differences:
@@ -63,18 +66,31 @@ This replaces the number's current webhook. You can also set it in the 360Dialog
 
 [`examples/nextjs`](examples/nextjs) is a complete bot for Vercel that echoes messages, sends reply buttons with `/buttons` and a template with `/template`.
 
+## Environment variables
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `D360_API_KEY` | Yes | Channel API key from the [360Dialog Hub](https://docs.360dialog.com/docs/hub/api-key) |
+| `D360_WEBHOOK_SECRET` | Yes, unless signatures are off | Platform secret from the 360Dialog Hub |
+| `D360_VERIFY_SIGNATURES` | No | Set to `false` only for local testing: Anyone who knows the URL can then post fake messages |
+| `D360_PHONE_NUMBER_ID` | No | Meta phone number ID. Learned from the first webhook, or from `GET /health_status` when needed earlier |
+| `D360_API_URL` | No | Defaults to `https://waba-v2.360dialog.io` |
+| `D360_BOT_USERNAME` | No | Defaults to `whatsapp-bot` |
+
 ## Configuration
 
-| Option | Environment variable | Required | Description |
+Options passed to `createD360Adapter` override the environment variables.
+
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `apiKey` | `D360_API_KEY` | Yes | Channel API key from the [360Dialog Hub](https://docs.360dialog.com/docs/hub/api-key) |
-| `webhookSecret` | `D360_WEBHOOK_SECRET` | Yes, unless `verifySignatures` is `false` | Platform secret from the 360Dialog Hub |
-| `verifySignatures` | `D360_VERIFY_SIGNATURES` | No | Defaults to `true`. Set to `false` only for local testing: Anyone who knows the URL can then post fake messages |
-| `phoneNumberId` | `D360_PHONE_NUMBER_ID` | No | Meta phone number ID. Learned from the first webhook, or from `GET /health_status` when needed earlier |
-| `apiUrl` | `D360_API_URL` | No | Defaults to `https://waba-v2.360dialog.io` |
-| `userName` | `D360_BOT_USERNAME` | No | Defaults to `whatsapp-bot` |
-| `onStatus` | | No | Called with every delivery report |
-| `logger` | | No | A Chat SDK `Logger` |
+| `apiKey` | `string \| () => string \| Promise<string>` | `D360_API_KEY` | Channel API key |
+| `webhookSecret` | `string \| () => string \| Promise<string>` | `D360_WEBHOOK_SECRET` | Platform secret used to check `x-360dialog-signature` |
+| `verifySignatures` | `boolean` | `true` | Set to `false` only for local testing |
+| `phoneNumberId` | `string` | `D360_PHONE_NUMBER_ID` | Meta phone number ID |
+| `apiUrl` | `string` | `https://waba-v2.360dialog.io` | Messaging API base URL |
+| `userName` | `string` | `whatsapp-bot` | Bot user name |
+| `onStatus` | `(status) => void \| Promise<void>` | | Called with every delivery report |
+| `logger` | `Logger` | | A Chat SDK logger |
 
 `apiKey` and `webhookSecret` also take a function that returns the value, called on every request, so you can rotate them or load them from a secret store:
 
@@ -84,7 +100,17 @@ createD360Adapter({
 });
 ```
 
-## Sending
+## Platform setup
+
+1. Sign up in the [360Dialog Hub](https://hub.360dialog.com) and connect a WhatsApp number.
+2. [Create an API key](https://docs.360dialog.com/docs/hub/api-key) for the number and set it as `D360_API_KEY`.
+3. Copy the number's platform secret from the Hub and set it as `D360_WEBHOOK_SECRET`.
+4. Deploy your bot, then point the number's webhook at your route with `registerWebhook` or in the Hub.
+5. Send a message to the number from WhatsApp.
+
+## Features
+
+### Sending
 
 | Message | How |
 | --- | --- |
@@ -98,7 +124,7 @@ createD360Adapter({
 
 WhatsApp can't edit or delete sent messages, and the API has no message history. `editMessage` and `deleteMessage` throw, `fetchMessages` returns nothing, and `stream` sends the full text once it's done.
 
-## The 24-hour window
+### The 24-hour window
 
 You can send free-form messages only within 24 hours of the user's last message. After that, only [templates](https://docs.360dialog.com/docs/resources/templates) work.
 
@@ -115,7 +141,7 @@ try {
 
 Meta sometimes accepts the message and reports the failure later in a delivery report. The adapter logs a warning for those, and `onStatus` gets them with `windowClosed: true`.
 
-## Delivery reports
+### Delivery reports
 
 ```ts
 createD360Adapter({
@@ -127,7 +153,7 @@ createD360Adapter({
 
 When the webhook route passes `waitUntil`, `onStatus` runs in the background. Otherwise the webhook waits for it. An error in `onStatus` is logged and doesn't fail the webhook.
 
-## Receiving
+### Receiving
 
 Text, media (image, video, audio, document, sticker), locations, contacts, reactions, button and list replies are turned into Chat SDK messages and events. Media is downloaded through 360Dialog when you call `attachment.fetchData()`. The API key is only sent to the 360Dialog host.
 
