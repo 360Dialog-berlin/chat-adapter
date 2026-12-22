@@ -1,6 +1,6 @@
 {
   "name": "@360dialog/chat-adapter",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "360Dialog WhatsApp adapter for Chat SDK",
   "type": "module",
   "engines": {
@@ -54,6 +54,7 @@
   "keywords": [
     "chat",
     "chat-sdk",
+    "chat-adapter",
     "chatbot",
     "whatsapp",
     "whatsapp-business",
